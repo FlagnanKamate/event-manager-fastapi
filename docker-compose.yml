@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  event-manager:
+    build: .
+    container_name: event-manager
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./events.db:/app/events.db
+    environment:
+      - ENVIRONMENT=development
+
+  notification-service:
+    build: .
+    container_name: notification-service
+    ports:
+      - "8001:8001"
+    command: ["uvicorn", "notification_service.subscriber:app", "--host", "0.0.0.0", "--port", "8001"]
+    depends_on:
+      - event-manager
+    volumes:
+      - ./notifications.log:/app/notifications.log
+
+  simulator:
+    build: .
+    container_name: simulator
+    command: ["python", "simulator/emit_events.py"]
+    depends_on:
+      - event-manager
